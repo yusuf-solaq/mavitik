@@ -51,82 +51,30 @@ const VoiceAssistant = () => {
     updateAudioLevel();
   }, []);
 
-  // WebRTC Audio Chat Implementation
+  // WebRTC Audio Chat Implementation - TEMPORARILY DISABLED
   const initializeVoiceChat = async () => {
     try {
       setIsLoading(true);
       
-      // Get session token from backend
-      const tokenResponse = await axios.post(`${API}/realtime/session`);
-      if (!tokenResponse.data.client_secret?.value) {
-        throw new Error('Session token alınamadı');
-      }
-
-      // Create peer connection
-      peerConnectionRef.current = new RTCPeerConnection({
-        iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+      // Temporary: Show message about realtime being disabled
+      addMessage('system', 'Ses özelliği geçici olarak devre dışı. Text chat kullanabilirsiniz.');
+      
+      // Test text chat endpoint
+      const response = await axios.post(`${API}/chat/text`, null, {
+        params: { message: 'Test mesajı' }
       });
-
-      // Setup audio element
-      if (!audioElementRef.current) {
-        audioElementRef.current = document.createElement('audio');
-        audioElementRef.current.autoplay = true;
-        document.body.appendChild(audioElementRef.current);
-      }
-
-      // Handle incoming audio stream
-      peerConnectionRef.current.ontrack = (event) => {
-        audioElementRef.current.srcObject = event.streams[0];
+      
+      if (response.data.success) {
+        addMessage('assistant', response.data.response);
         setIsConnected(true);
-      };
-
-      // Setup local audio
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true
-        }
-      });
+      } else {
+        addMessage('system', `Hata: ${response.data.error}`);
+      }
       
-      localStreamRef.current = stream;
-      setupAudioVisualization();
-      
-      stream.getTracks().forEach(track => {
-        peerConnectionRef.current.addTrack(track, stream);
-      });
-
-      // Setup data channel for events
-      dataChannelRef.current = peerConnectionRef.current.createDataChannel('oai-events');
-      dataChannelRef.current.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          handleRealtimeEvent(data);
-        } catch (e) {
-          console.log('Realtime event:', event.data);
-        }
-      };
-
-      // Create offer and negotiate
-      const offer = await peerConnectionRef.current.createOffer();
-      await peerConnectionRef.current.setLocalDescription(offer);
-
-      const negotiateResponse = await axios.post(`${API}/realtime/negotiate`, offer.sdp, {
-        headers: { 'Content-Type': 'application/sdp' }
-      });
-
-      const answer = {
-        type: 'answer',
-        sdp: negotiateResponse.data.sdp
-      };
-
-      await peerConnectionRef.current.setRemoteDescription(answer);
-      
-      setIsConnected(true);
       setIsLoading(false);
       
     } catch (error) {
-      console.error('Voice chat başlatılamadı:', error);
+      console.error('Chat başlatılamadı:', error);
       setIsLoading(false);
       addMessage('system', `Hata: ${error.message}`);
     }
