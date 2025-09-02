@@ -39,14 +39,30 @@ try:
     # Initialize OpenAI Realtime Chat
     chat_realtime = OpenAIChatRealtime(api_key=emergent_key)
     
-    # Register realtime router
-    realtime_router = APIRouter()
-    OpenAIChatRealtime.register_openai_realtime_router(realtime_router, chat_realtime)
-    api_router.include_router(realtime_router)
+    # Register realtime router - TEMPORARILY DISABLED DUE TO API KEY ISSUE
+    # realtime_router = APIRouter()
+    # OpenAIChatRealtime.register_openai_realtime_router(realtime_router, chat_realtime)
+    # api_router.include_router(realtime_router)
+    
+    print("⚠️ OpenAI Realtime temporarily disabled - API key configuration issue")
     
 except ImportError as e:
     logging.error(f"Failed to import OpenAI Realtime: {e}")
     chat_realtime = None
+
+# Temporary Text Chat endpoint for testing
+@api_router.post("/chat/text")
+async def text_chat(message: str):
+    """Temporary text chat endpoint while fixing realtime"""
+    try:
+        # This is a simple echo for now - will integrate with proper LLM later
+        return {
+            "success": True,
+            "response": f"Echo: {message}",
+            "note": "Realtime voice is temporarily disabled. Working on fix."
+        }
+    except Exception as e:
+        return {"success": False, "error": str(e)}
 
 # Models
 class SystemCommand(BaseModel):
