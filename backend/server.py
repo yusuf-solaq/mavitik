@@ -42,7 +42,7 @@ try:
     # Register realtime router
     realtime_router = APIRouter()
     OpenAIChatRealtime.register_openai_realtime_router(realtime_router, chat_realtime)
-    api_router.include_router(realtime_router, prefix="/realtime")
+    api_router.include_router(realtime_router)
     
 except ImportError as e:
     logging.error(f"Failed to import OpenAI Realtime: {e}")
